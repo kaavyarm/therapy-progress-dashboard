@@ -4,32 +4,76 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Therapy Progress Dashboard</title>
 <meta name="description" content="Turns messy therapy session records into a monthly planning view. Demo on made-up data.">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#0f4a3a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f4a3a'/><g fill='%23f6b726'><rect x='7' y='7' width='8' height='8' rx='2'/><rect x='17' y='17' width='8' height='8' rx='2'/></g><g fill='%23f4faf5'><rect x='17' y='7' width='8' height='8' rx='2'/><rect x='7' y='17' width='8' height='8' rx='2'/></g></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
-<body><main>
-<h1>Therapy Progress Dashboard</h1>
-<p class="muted">Turns messy therapy session records into numbers a team can plan with.</p>
-<p class="note"><b>In progress, on made-up data.</b> Every child, therapist and session here is invented. Working now: the data generator, cleaning rules and this page. Planned: a dbt model, daily Airflow runs and a Power BI dashboard.</p>
-<div class="tiles" id="tiles"></div>
-<section class="card"><h2>Did the plan happen?</h2><p class="sub">Sessions held and missed each month</p><div id="attendance"></div></section>
-<section class="card"><h2>Are goals moving?</h2><p class="sub">Correct answers as a share of all attempts, all goals together</p><div id="progress"></div></section>
-<section class="card"><h2>Can we trust the records?</h2><p class="sub">Rows set aside because a person needs to decide. A row can have more than one problem.</p><table><thead><tr><th>Problem</th><th>Rows</th></tr></thead><tbody id="problems"></tbody></table></section>
-<p class="muted"><a href="https://github.com/kaavyarm/therapy-progress-dashboard">Code and roadmap on GitHub</a></p>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="top"><span>In progress, on made-up data</span><a href="https://github.com/kaavyarm/therapy-progress-dashboard">Code on GitHub</a></div>
+  <div class="cols">
+    <div><h1>Therapy Progress Dashboard</h1><p class="lead">Messy session records go in. A month you can plan with comes out.</p></div>
+    <div class="fix" id="fix" role="group" aria-label="Examples of records before and after cleaning"></div>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="sum" id="sum"></div>
+  <section>
+    <h2>Did the plan happen?</h2>
+    <p class="sub">One square is one session.<span class="nb"><span class="key"></span>Held</span> <span class="nb"><span class="key no"></span>Missed</span></p>
+    <div class="stickers" id="stickers"></div><div id="sticker-table"></div>
+  </section>
+  <section class="split">
+    <div><h2>Are goals moving?</h2><p class="sub">Correct answers as a share of all attempts, all goals together.</p><div id="progress"></div></div>
+    <div><h2>What needs a person?</h2><p class="sub">Rows the rules won’t guess at. A row can have more than one problem.</p><ul class="queue" id="queue"></ul></div>
+  </section>
 </main>
+<footer><div class="wrap split">
+  <div><h2>What’s real here</h2><p>The data generator, the cleaning rules and this page all work today. Every child, therapist and session is invented, and real records will never be added.</p></div>
+  <div><h2>Coming next</h2><p>A dbt model, daily Airflow runs and a Power BI dashboard.</p></div>
+</div></footer>
 <script type="module">
-import { draw } from "./chart.js";
+import { el, lineChart, table } from "./chart.js";
 const d = await (await fetch("summary.json")).json();
-const add = (parent, tag, text) => { const n = document.createElement(tag); n.textContent = text; parent.append(n); return n; };
-for (const [value, label] of [[d.rows, "Session records loaded"], [d.fixed_dates, "Messy dates fixed"], [d.review, "Rows for a person to review"], [`${d.attendance_pct}%`, "Sessions attended"]]) {
-  const t = add(document.querySelector("#tiles"), "div", ""); t.className = "tile"; add(t, "b", value.toLocaleString("en-US")); add(t, "span", label);
+const $ = (id) => document.getElementById(id);
+const month = (m, year) => new Date(`${m}-15T12:00`).toLocaleDateString("en-US", { month: "short", ...(year && { year: "numeric" }) });
+
+const nice = new Date(`${d.examples.date.clean}T12:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+for (const [raw, clean, cls] of [[d.examples.date.raw, nice, "ok"], [d.examples.name.raw, d.examples.name.clean, "ok"], [d.examples.time.raw, "Ask a person", "ask"]]) {
+  const row = el("div", null, $("fix"));
+  el("span", raw, row, "raw"); el("i", "→", row); el("span", clean, row, cls);
 }
-const labels = d.months.map((m) => new Date(`${m.month}-15`).toLocaleDateString("en-US", { month: "short", year: "numeric" }));
-const render = () => {
-  draw(document.querySelector("#attendance"), { type: "stack", title: "Sessions held and missed each month", labels, series: [{ name: "Held", values: d.months.map((m) => m.held) }, { name: "Missed", values: d.months.map((m) => m.missed) }] });
-  draw(document.querySelector("#progress"), { type: "line", title: "Percent correct each month", labels, max: 100, format: (v) => `${v}%`, series: [{ name: "Correct", values: d.months.map((m) => m.correct_pct) }] });
-};
+[[d.rows, "records loaded"], "=", [d.clean, "clean"], "+", [d.review, "for a person to review", "review"]].forEach((part) => {
+  if (typeof part === "string") return el("i", part, $("sum"));
+  const box = el("div", null, $("sum"), part[2]);
+  el("b", part[0].toLocaleString("en-US"), box); el("span", part[1], box);
+});
+for (const m of d.months) {
+  const col = el("div", null, $("stickers"), "month");
+  col.setAttribute("role", "img");
+  col.setAttribute("aria-label", `${month(m.month, true)}: ${m.held} held, ${m.missed} missed`);
+  const dots = el("div", null, col, "dots"), total = m.held + m.missed;
+  // Fill from the bottom up, so the missed sessions sit on top of each stack
+  const cells = [...Array(m.held).fill(""), ...Array(m.missed).fill("no")];
+  const full = Math.ceil(total / 5) * 5;
+  const rows = [];
+  for (let i = 0; i < full; i += 5) rows.unshift([0, 1, 2, 3, 4].map((k) => cells[i + k] ?? "blank"));
+  rows.flat().forEach((c) => el("i", null, dots, c));
+  el("b", month(m.month), col); el("span", `${m.held} held`, col); el("span", `${m.missed} missed`, col);
+}
+table($("sticker-table"), ["Month", "Held", "Missed"], d.months.map((m) => [month(m.month, true), m.held, m.missed]));
+for (const p of d.problems) {
+  const li = el("li", null, $("queue"));
+  el("span", p.problem, li); el("b", p.rows, li);
+  const row = el("div", null, li); row.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < p.rows; i++) el("i", null, row);
+}
+const values = d.months.map((m) => m.correct_pct), end = values.length - 1;
+const render = () => lineChart($("progress"), { title: "Percent correct each month", labels: d.months.map((m) => month(m.month)), max: 100, format: (v) => `${v}%`, series: [{ name: "correct", values }], marks: [0, end].map((index) => ({ series: 0, index, text: `${Math.round(values[index])}%`, below: index === 0 })) });
 render();
 let width = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; render(); } });
-for (const p of d.problems) { const r = add(document.querySelector("#problems"), "tr", ""); add(r, "td", p.problem); add(r, "td", p.rows); }
-</script></body></html>
+</script>
+</body></html>

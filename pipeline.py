@@ -52,6 +52,19 @@ def clean(rows: list[dict]) -> tuple[list[dict], list[dict]]:
     return sessions, review
 
 
+def pick_examples(rows: list[dict], sessions: list[dict], review: list[dict]) -> dict:
+    """One real row of each kind for the demo page: a settled date, a matched name, a row for review."""
+    raw = {r["row_id"]: r for r in rows}
+    date_row = next(s for s in sessions if not read_date(raw[s["row_id"]]["date"])[1])
+    name_row = next(s for s in sessions if raw[s["row_id"]]["therapist"] != s["therapist"])
+    time_row = next(r for r in review if "Unclear time" in r["problems"])
+    return {
+        "date": {"raw": raw[date_row["row_id"]]["date"], "clean": date_row["date"].isoformat()},
+        "name": {"raw": raw[name_row["row_id"]]["therapist"].strip(), "clean": name_row["therapist"]},
+        "time": {"raw": raw[time_row["row_id"]]["time"], "clean": None},
+    }
+
+
 def summarize(rows: list[dict], sessions: list[dict], review: list[dict]) -> dict:
     months = defaultdict(lambda: {"held": 0, "missed": 0, "attempts": 0, "correct": 0})
     hours: Counter = Counter()
@@ -69,6 +82,7 @@ def summarize(rows: list[dict], sessions: list[dict], review: list[dict]) -> dic
         "fixed_dates": sum(not read_date(r["date"])[1] for r in rows)
         - sum("Unclear date" in r["problems"] for r in review),
         "attendance_pct": round(100 * held / len(sessions), 1),
+        "examples": pick_examples(rows, sessions, review),
         "goal_rows": sum(len(s["goals"]) for s in sessions),
         "months": [
             {"month": k, "held": v["held"], "missed": v["missed"],
