@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Therapy Progress Dashboard</title>
+<meta name="description" content="Turns messy therapy session records into a monthly planning view. Demo on made-up data.">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+</head>
+<body><main>
+<h1>Therapy Progress Dashboard</h1>
+<p class="muted">Turns messy therapy session records into numbers a team can plan with.</p>
+<p class="note"><b>In progress, on made-up data.</b> Every child, therapist and session here is invented. Working now: the data generator, cleaning rules and this page. Planned: a dbt model, daily Airflow runs and a Power BI dashboard.</p>
+<div class="tiles" id="tiles"></div>
+<section class="card"><h2>Did the plan happen?</h2><p class="sub">Sessions held and missed each month</p><div id="attendance"></div></section>
+<section class="card"><h2>Are goals moving?</h2><p class="sub">Correct answers as a share of all attempts, all goals together</p><div id="progress"></div></section>
+<section class="card"><h2>Can we trust the records?</h2><p class="sub">Rows set aside because a person needs to decide. A row can have more than one problem.</p><table><thead><tr><th>Problem</th><th>Rows</th></tr></thead><tbody id="problems"></tbody></table></section>
+<p class="muted"><a href="https://github.com/kaavyarm/therapy-progress-dashboard">Code and roadmap on GitHub</a></p>
+</main>
+<script type="module">
+import { draw } from "./chart.js";
+const d = await (await fetch("summary.json")).json();
+const add = (parent, tag, text) => { const n = document.createElement(tag); n.textContent = text; parent.append(n); return n; };
+for (const [value, label] of [[d.rows, "Session records loaded"], [d.fixed_dates, "Messy dates fixed"], [d.review, "Rows for a person to review"], [`${d.attendance_pct}%`, "Sessions attended"]]) {
+  const t = add(document.querySelector("#tiles"), "div", ""); t.className = "tile"; add(t, "b", value.toLocaleString("en-US")); add(t, "span", label);
+}
+const labels = d.months.map((m) => new Date(`${m.month}-15`).toLocaleDateString("en-US", { month: "short", year: "numeric" }));
+const render = () => {
+  draw(document.querySelector("#attendance"), { type: "stack", title: "Sessions held and missed each month", labels, series: [{ name: "Held", values: d.months.map((m) => m.held) }, { name: "Missed", values: d.months.map((m) => m.missed) }] });
+  draw(document.querySelector("#progress"), { type: "line", title: "Percent correct each month", labels, max: 100, format: (v) => `${v}%`, series: [{ name: "Correct", values: d.months.map((m) => m.correct_pct) }] });
+};
+render();
+let width = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; render(); } });
+for (const p of d.problems) { const r = add(document.querySelector("#problems"), "tr", ""); add(r, "td", p.problem); add(r, "td", p.rows); }
+</script></body></html>

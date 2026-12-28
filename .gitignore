@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+# Real records, keys and name lookups must never be committed
+private/
+*.xlsx
+service_account*.json
+name_lookup*

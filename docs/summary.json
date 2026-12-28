@@ -1,0 +1,104 @@
+{
+  "rows": 500,
+  "clean": 486,
+  "review": 14,
+  "fixed_dates": 56,
+  "attendance_pct": 91.8,
+  "goal_rows": 572,
+  "months": [
+    {
+      "month": "2026-01",
+      "held": 37,
+      "missed": 3,
+      "correct_pct": 38.9
+    },
+    {
+      "month": "2026-02",
+      "held": 39,
+      "missed": 2,
+      "correct_pct": 48.9
+    },
+    {
+      "month": "2026-03",
+      "held": 40,
+      "missed": 5,
+      "correct_pct": 53.1
+    },
+    {
+      "month": "2026-04",
+      "held": 40,
+      "missed": 5,
+      "correct_pct": 52.5
+    },
+    {
+      "month": "2026-05",
+      "held": 46,
+      "missed": 1,
+      "correct_pct": 53.4
+    },
+    {
+      "month": "2026-06",
+      "held": 39,
+      "missed": 4,
+      "correct_pct": 62.0
+    },
+    {
+      "month": "2026-07",
+      "held": 44,
+      "missed": 1,
+      "correct_pct": 65.5
+    },
+    {
+      "month": "2026-08",
+      "held": 42,
+      "missed": 4,
+      "correct_pct": 69.0
+    },
+    {
+      "month": "2026-09",
+      "held": 41,
+      "missed": 3,
+      "correct_pct": 73.1
+    },
+    {
+      "month": "2026-10",
+      "held": 37,
+      "missed": 9,
+      "correct_pct": 77.2
+    },
+    {
+      "month": "2026-11",
+      "held": 41,
+      "missed": 3,
+      "correct_pct": 83.0
+    }
+  ],
+  "hours": [
+    {
+      "therapy": "Occupational",
+      "hours": 117.5
+    },
+    {
+      "therapy": "Speech",
+      "hours": 115.2
+    },
+    {
+      "therapy": "Special education",
+      "hours": 107.2
+    }
+  ],
+  "problems": [
+    {
+      "problem": "Unclear time",
+      "rows": 6
+    },
+    {
+      "problem": "Unclear date",
+      "rows": 5
+    },
+    {
+      "problem": "Unknown therapist",
+      "rows": 3
+    }
+  ]
+}
